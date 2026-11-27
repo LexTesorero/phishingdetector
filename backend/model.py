@@ -1,5 +1,6 @@
-from pathlib import Path
 import json
+import os
+from pathlib import Path
 
 import joblib
 import numpy as np
@@ -16,6 +17,12 @@ BASELINE_FILE = "E0_published_XGB.joblib"
 STACK_FILE = "E4_cost_sensitive_M8_FullStack.joblib"
 
 MODEL_KEYS = ("baseline", "enhanced")
+
+# The ONE place that decides which model the whole app uses.
+# Change the default here, or set the env var ACTIVE_MODEL before starting.
+ACTIVE_MODEL = os.environ.get("ACTIVE_MODEL", "enhanced") # or "baseline"
+if ACTIVE_MODEL not in MODEL_KEYS:
+    raise ValueError(f"ACTIVE_MODEL must be one of {MODEL_KEYS}, got {ACTIVE_MODEL!r}")
 
 _state: dict = {}
 

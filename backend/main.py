@@ -1,5 +1,4 @@
 from contextlib import asynccontextmanager
-from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -33,12 +32,15 @@ app.add_middleware(
 
 class PredictRequest(BaseModel):
     urls: list[str]
-    model: Literal["baseline", "enhanced"] = "enhanced"
 
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok" if load_error is None else "degraded", "error": load_error}
+    return {
+        "status": "ok" if load_error is None else "degraded",
+        "error": load_error,
+        "model": model.ACTIVE_MODEL,
+    }
 
 
 @app.post("/api/predict")
@@ -47,9 +49,9 @@ def predict(request: PredictRequest):
         raise HTTPException(status_code=501, detail=load_error)
     try:
         results = [
-            {"url": u, "probability": model.predict(u, request.model)}
+            {"url": u, "probability": model.predict(u, model.ACTIVE_MODEL)}
             for u in request.urls
         ]
     except NotImplementedError:
         raise HTTPException(status_code=501, detail="Models not loaded.")
-    return {"model": request.model, "data": results}
+    return {"model": model.ACTIVE_MODEL, "data": results}

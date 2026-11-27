@@ -1,25 +1,28 @@
-export async function checkUrl(url, model = "enhanced") {
-  let response;
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
+export async function checkUrl(url) {
+  let res;
   try {
-    response = await fetch("/api/predict", {
+    res = await fetch(`${API_URL}/api/predict`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ urls: [url], model }),
+      body: JSON.stringify({ urls: [url] }),
     });
   } catch {
-    throw new Error("Could not reach the backend. Is it running on port 8000?");
+    throw new Error("Cannot reach the server. Is the backend running?");
   }
 
-  if (response.status === 501) {
-    const error = await response.json();
-    throw new Error(`Model not ready: ${error.detail}`);
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const body = await res.json();
+      if (body.detail) detail = body.detail;
+    } catch {
+      /* keep default message */
+    }
+    throw new Error(detail);
   }
 
-  if (!response.ok) {
-    throw new Error("Something went wrong on the server.");
-  }
-
-  const result = await response.json();
-  return result.data[0].probability;
+  const body = await res.json();
+  return { probability: body.data[0].probability, model: body.model };
 }

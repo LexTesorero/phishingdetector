@@ -35,6 +35,9 @@ TIME_DIVISOR = 86400.0    # 1.0 if time_domain_activation thresholds are in seco
 LOOKUP_ON = "registrable" # or "host"
 
 _extract = tldextract.TLDExtract(suffix_list_urls=())  # offline, bundled list
+_extract_private = tldextract.TLDExtract(
+    suffix_list_urls=(), include_psl_private_domains=True
+)
 _resolver = dns.resolver.Resolver(configure=False)
 _resolver.nameservers = ["8.8.8.8", "1.1.1.1"]
 _resolver.lifetime = 5.0
@@ -119,14 +122,17 @@ def offline_features(url: str) -> dict:
         "qty_dot_url": url.count("."),
     }
 
+def _ns_domain(parsed, fallback: str) -> str:
+    ext = _extract_private(parsed.netloc)
+    return ext.top_domain_under_public_suffix or fallback
 
 def extract_features(url: str) -> dict:
     parsed, ext = _parse(url)
     registrable = ext.top_domain_under_public_suffix or parsed.hostname or ""
-    host = ext.fqdn or parsed.hostname or ""
+    ns_name = _ns_domain(parsed, registrable)
     return {
         **offline_features(url),
-        "qty_nameservers": _ns_count(host) if host else MISSING,
+        "qty_nameservers": _ns_count(ns_name) if ns_name else MISSING,
         "is_spf_domain": _spf_flag(registrable) if registrable else MISSING,
         "time_domain_activation": (
             _domain_age_seconds(registrable) if registrable else MISSING
